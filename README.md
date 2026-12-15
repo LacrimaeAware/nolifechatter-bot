@@ -3,7 +3,17 @@
 A Twitch bot for translation, language practice and replies in a chosen
 chatter's style.
 
-[Project page](https://lacrimaeaware.github.io/nolifechatter-bot/)
+[Project page](https://lacrimaeaware.github.io/nolifechatter-bot/) · [Explore a fictional archive](https://lacrimaeaware.github.io/nolifechatter-bot/#archive)
+
+## Who uses a phrase most often?
+
+Two authors each mention "sourdough" twice, but one wrote 60 messages and
+the other wrote 18. Use the chart to compare counts with rates, then select
+an author to inspect the messages. The browser checks substrings. The
+[archive query](utils/chat_archive.py#L1823-L1848) uses SQLite full-text
+search and groups matching messages by author.
+
+## Features
 
 - **Translation:** DeepL or Google Cloud translates messages between languages;
   practice mode sends study-language translations through whispers and native-language

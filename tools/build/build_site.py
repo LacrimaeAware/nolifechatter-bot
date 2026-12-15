@@ -36,7 +36,8 @@ def main():
     css_version = hashlib.sha256((OUT / "assets/pages.css").read_bytes()).hexdigest()[:12]
     index = (ROOT / "docs/index.html").read_text(encoding="utf-8")
     index = index.replace('href="assets/pages.css"', f'href="assets/pages.css?v={css_version}"')
-    (OUT / "index.html").write_text(index, encoding="utf-8")
+    js_version = hashlib.sha256((OUT / "assets/pages.js").read_bytes()).hexdigest()[:12]
+    index = index.replace('src="assets/pages.js"', f'src="assets/pages.js?v={js_version}"')
     files = [ROOT / "README.md", ROOT / "PROVENANCE.md", ROOT / "examples/README.md", *sorted((ROOT / "docs").glob("*.md"))]
     for source in files:
         output = OUT / source.relative_to(ROOT).with_suffix(".html")
@@ -85,6 +86,9 @@ def main():
             if match and not re.match(re.escape(match[2]) + r" (?:timed out|untimedout|banned|unbanned) ", match[3]):
                 messages.append({"date": date, "time": match[1], "author": match[2], "text": match[3]})
     assert len(messages) == 122, "The sample archive changed; review the presentation count."
+    safe_json = json.dumps(messages, ensure_ascii=False).replace("<", "\\u003c")
+    index = index.replace("<!-- inline-sample -->", '<script type="application/json" id="sample-log">' + safe_json + '</script>')
+    (OUT / "index.html").write_text(index, encoding="utf-8")
     (OUT / "assets/sample-archive.json").write_text(json.dumps(messages, ensure_ascii=False), encoding="utf-8")
 
     for page in OUT.rglob("*.html"):

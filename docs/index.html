@@ -22,9 +22,9 @@
     <section class="hero wrap" aria-labelledby="title">
       <div>
         <h1 id="title">NoLifeChatter</h1>
-        <p class="hero-copy">A Twitch bot for translation, language practice and replies in a chosen chatter's style.</p>
-        <p class="hero-detail">Persona replies use retrieved messages from the chosen chatter and the current conversation.</p>
-        <div class="hero-actions"><a href="examples/README.html#preview-the-messages-selected-for-a-model-reply">Example walkthrough</a><a href="docs/SETUP.html">Bot reference</a></div>
+        <p class="hero-copy">Search a Twitch archive, compare language across speakers and translate messages.</p>
+        <p class="hero-detail">The bot retrieves related posts for context and separate examples to guide the style of a generated reply.</p>
+        <div class="hero-actions"><a href="#archive">Explore the archive</a><a href="examples/README.html#preview-the-messages-selected-for-a-model-reply">Retrieval example</a></div>
       </div>
       <figure class="chat-example">
         <figcaption>Messages retrieved for a persona reply</figcaption>
@@ -49,12 +49,17 @@
 
     <section class="archive-section" id="archive" aria-labelledby="archive-title">
       <div class="wrap">
-        <div class="section-heading"><h2 id="archive-title">Chat archive</h2><p>Save chat messages or import Chatterino logs. Search the sample below, or use <code>~said</code> in chat.</p></div>
+        <div class="section-heading"><h2 id="archive-title">Who mentions a topic most often?</h2><p>Compare counts with the share of each author’s messages. The sample contains fictional chat logs. Search for a phrase, then choose a row to read the matches.</p></div>
         <form id="archive-search" class="search-form" role="search">
-          <label>Phrase<input id="phrase" name="phrase" value="sourdough starter" type="search" placeholder="Try boat skip or warm" autocomplete="off"></label>
-          <label>Author<select id="author" name="author"><option value="">Everyone</option><option value="chatter_01" selected>chatter_01</option><option value="chatter_02">chatter_02</option><option value="chatter_03">chatter_03</option><option value="chatter_04">chatter_04</option><option value="chatter_05">chatter_05</option><option value="chatter_06">chatter_06</option><option value="examplebot">examplebot</option></select></label>
+          <label>Phrase<input id="phrase" name="phrase" value="sourdough" type="search" placeholder="Try boat skip or warm" autocomplete="off"></label>
+          <label>Author<select id="author" name="author"><option value="">Everyone</option><option value="chatter_01">chatter_01</option><option value="chatter_02">chatter_02</option><option value="chatter_03">chatter_03</option><option value="chatter_04">chatter_04</option><option value="chatter_05">chatter_05</option><option value="chatter_06">chatter_06</option><option value="examplebot">examplebot</option></select></label>
           <button type="submit">Search</button>
         </form>
+        <div class="match-panel">
+          <div><p class="sample-title">Matches across authors</p><div id="match-chart"></div></div>
+          <div><p class="sample-title">How to read the chart</p><p id="match-answer" aria-live="polite"></p><p class="sample-explain">Bars count messages. Each row shows matches divided by that author’s total messages. The chart excludes the example bot. The author filter applies to the list below.</p></div>
+        </div>
+        <details class="sample-details"><summary>How does the database count matches?</summary><p>This browser demo looks for a substring in each fictional message. The bot uses SQLite full-text search, joins matches to messages by row ID and counts rows for each author. A repeated word within the same message counts once. Token boundaries can produce different results from substring search.</p><a href="https://github.com/LacrimaeAware/nolifechatter-bot/blob/main/utils/chat_archive.py#L1823-L1848">Read the SQL query</a></details>
         <p class="results-status" id="results-status" role="status">Loading the sample archive…</p>
         <ol id="search-results" class="search-results"></ol>
         <noscript><p>Enable JavaScript for the sample search, or read the <a href="examples/README.html">worked example</a>.</p></noscript>
@@ -71,6 +76,7 @@
 
   </main>
   <footer class="site-footer wrap"><span>NoLifeChatter</span><div><a href="PROVENANCE.html">Project notes</a><a href="docs/RESEARCH_QUESTIONS.html">Analysis readouts</a></div></footer>
+  <!-- inline-sample -->
   <script src="assets/pages.js" defer></script>
 </body>
 </html>
