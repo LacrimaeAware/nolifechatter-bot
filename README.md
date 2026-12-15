@@ -5,10 +5,12 @@ chatter's style.
 
 [Project page](https://lacrimaeaware.github.io/nolifechatter-bot/) · [Explore a fictional archive](https://lacrimaeaware.github.io/nolifechatter-bot/#archive)
 
+[![Select a phrase to compare the matching messages from two fictional authors](https://lacrimaeaware.github.io/nolifechatter-bot/assets/preview.png)](https://lacrimaeaware.github.io/nolifechatter-bot/)
+
 ## Who uses a phrase most often?
 
 Two authors each mention "sourdough" twice, but one wrote 60 messages and
-the other wrote 18. Use the chart to compare counts with rates, then select
+the other wrote 18. Switch between counts and shares, then select
 an author to inspect the messages. The browser checks substrings. The
 [archive query](utils/chat_archive.py#L1823-L1848) uses SQLite full-text
 search and groups matching messages by author.

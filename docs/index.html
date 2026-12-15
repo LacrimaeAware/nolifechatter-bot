@@ -10,22 +10,40 @@
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header wrap">
-    <a class="brand" href="./">NoLifeChatter</a>
+    <a class="brand" href="#overview"><svg width="29" height="27" viewBox="0 0 29 27" fill="none" stroke-width="1.7" aria-hidden="true"><path stroke="#9fe7eb" d="M2 3h20v14H11l-6 5v-5H2z"/><path stroke="#fff" d="M6 8h12M6 12h7M26 8v14h-4v3l-4-3h-6"/></svg>NoLifeChatter</a>
     <nav aria-label="Project">
+      <a href="#overview">Overview</a>
+      <a href="#archive">Archive</a>
       <a href="#personas">Personas</a>
       <a href="#embeddings">Embeddings</a>
+      <a href="#translation">Translation</a>
       <a href="docs/COMMANDS.html">Commands</a>
       <a href="docs/SETUP.html">Setup</a>
     </nav>
   </header>
   <main id="main">
-    <section class="hero wrap" aria-labelledby="title">
+    <section class="hero wrap" id="overview" aria-labelledby="title">
       <div>
-        <h1 id="title">NoLifeChatter</h1>
-        <p class="hero-copy">Search a Twitch archive, compare language across speakers and translate messages.</p>
-        <p class="hero-detail">The bot retrieves related posts for context and separate examples to guide the style of a generated reply.</p>
-        <div class="hero-actions"><a href="#archive">Explore the archive</a><a href="examples/README.html#preview-the-messages-selected-for-a-model-reply">Retrieval example</a></div>
+        <h1 id="title">Who talks about <em id="subject">sourdough</em> more?</h1>
+        <p class="hero-copy" id="answer" aria-live="polite">Two chatters each mention it twice. For one, that’s a much larger share of the conversation.</p>
+        <p class="hero-detail">NoLifeChatter searches Twitch chat, retrieves writing samples and translates messages. Try it here with fictional logs.</p>
+        <div class="hero-actions"><a id="to-archive" href="#archive">Search the full sample</a><a href="#personas">Explore personas</a></div>
       </div>
+      <figure class="message-map" hidden>
+        <figcaption>Which phrase?</figcaption>
+        <div id="topics" role="group" aria-label="Compare messages containing a phrase">
+          <button type="button" aria-pressed="true">sourdough</button>
+          <button type="button" aria-pressed="false">bread</button>
+          <button type="button" aria-pressed="false">boat</button>
+        </div>
+        <div id="speaker-map"></div>
+        <p class="map-key">Each block is one message. Dark blocks contain the phrase.</p>
+        <output id="example-text" aria-label="Selected fictional message"></output>
+      </figure>
+    </section>
+
+    <section class="persona-section wrap" id="personas" aria-labelledby="persona-title">
+      <div><h2 id="persona-title">Model personas</h2><p>The bot checks for copied lines and ranks candidates for relevance and style.</p><p><a href="docs/GENERATE_AND_BOT_MODES.html">Generation and channel modes</a> · <a href="docs/FINE_TUNING.html">Optional LoRA training</a></p></div>
       <figure class="chat-example">
         <figcaption>Messages retrieved for a persona reply</figcaption>
         <p class="chat-command"><code>~persona chatter_01 sourdough</code></p>
@@ -33,10 +51,6 @@
         <div class="chat-message"><h3>Writing examples</h3><p>crumb reveal time breadChamp</p><p>eleven resets and one loaf, balanced day</p></div>
         <p class="sample-note">Fictional chat logs.</p>
       </figure>
-    </section>
-
-    <section class="persona-section wrap" id="personas" aria-labelledby="persona-title">
-      <div><h2 id="persona-title">Model personas</h2><p>The bot checks for copied lines and ranks candidates for relevance and style.</p><p><a href="docs/GENERATE_AND_BOT_MODES.html">Generation and channel modes</a> · <a href="docs/FINE_TUNING.html">Optional LoRA training</a></p></div>
       <dl class="command-examples"><div><dt><code>~persona chatter_01 sourdough</code></dt><dd>Generate one reply using this chatter's history.</dd></div><div><dt><code>~generate chatter_01 chatter_02 optimist topic=speedruns</code></dt><dd>Combine writing examples from two chatters with a trait and topic.</dd></div><div><dt><code>~botpersona chatter_01 mode=response</code></dt><dd>Keep a persona active and reply when the bot is mentioned.</dd></div></dl>
     </section>
 
@@ -56,8 +70,9 @@
           <button type="submit">Search</button>
         </form>
         <div class="match-panel">
-          <div><p class="sample-title">Matches across authors</p><div id="match-chart"></div></div>
-          <div><p class="sample-title">How to read the chart</p><p id="match-answer" aria-live="polite"></p><p class="sample-explain">Bars count messages. Each row shows matches divided by that author’s total messages. The chart excludes the example bot. The author filter applies to the list below.</p></div>
+          <div><div class="measure"><p class="sample-title">Matches across authors</p>
+          <div id="kind" role="group" aria-label="Bar length"><button type="button" aria-pressed="true" value="count">Count</button><button type="button" aria-pressed="false" value="rate">Share</button></div></div><div id="match-chart"></div></div>
+          <div><p class="sample-title">How to read the chart</p><p id="match-answer" aria-live="polite"></p><p class="sample-explain"><span id="legend">Bars show message counts.</span> Each row also shows the share of that author’s messages containing the phrase. The chart excludes the example bot. The author filter applies to the list below.</p></div>
         </div>
         <details class="sample-details"><summary>How does the database count matches?</summary><p>This browser demo looks for a substring in each fictional message. The bot uses SQLite full-text search, joins matches to messages by row ID and counts rows for each author. A repeated word within the same message counts once. Token boundaries can produce different results from substring search.</p><a href="https://github.com/LacrimaeAware/nolifechatter-bot/blob/main/utils/chat_archive.py#L1823-L1848">Read the SQL query</a></details>
         <p class="results-status" id="results-status" role="status">Loading the sample archive…</p>
@@ -67,7 +82,7 @@
       </div>
     </section>
 
-    <section class="capabilities wrap" aria-label="Translation">
+    <section id="translation" class="capabilities wrap" aria-label="Translation">
       <div class="capability-copy">
         <article><h2>Translation</h2><p>Translate chat through DeepL or Google Cloud. Practice mode whispers translations of your native-language messages into study languages. It translates your study-language messages into your native language in chat. Japanese, Korean and Thai can also be romanized.</p></article>
         <div class="translation-command"><code>~practice on es,ja en</code><p>Practise Spanish and Japanese with English as your native language.</p><p><a href="docs/COMMANDS.html">All commands</a> · <a href="examples/README.html">Offline examples</a></p></div>

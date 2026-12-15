@@ -6,7 +6,86 @@
   const author = document.getElementById("author");
   const status = document.getElementById("results-status");
   const results = document.getElementById("search-results");
+  const byId = id=>document.getElementById(id);
+  let byShare = false;
   let messages;
+  const sections = [...document.querySelectorAll("main > section")];
+  const routes = [...document.querySelectorAll('.site-header nav a[href^="#"]')];
+  function openSection() {
+    const selected=sections.find(section=>section.id===location.hash.slice(1)) || sections[0];
+    for (const section of sections) section.hidden=section!==selected;
+    for (const link of routes) {
+      if (link.hash==="#"+selected.id) link.setAttribute("aria-current","page");
+      else link.removeAttribute("aria-current");
+    }
+    window.scrollTo(0,0);
+  }
+  openSection();
+  window.addEventListener("hashchange",openSection);
+  function showExample(term) {
+    const target = byId("speaker-map");
+    const output = byId("example-text");
+    const cards = [];
+    target.replaceChildren();
+    const authors = ["chatter_01", "chatter_03"];
+    const counts = [];
+    const rates = [];
+    for (const name of authors) {
+      const data=messages.filter(item=>item.author===name);
+      const matches = data.map(m=>m.text.toLowerCase().includes(term));
+      const n=matches.filter(Boolean).length;
+      counts.push(n);
+      rates.push((100*n/data.length).toFixed(1));
+      const label = document.createElement("div");
+      label.className="author-line";
+      const title=document.createElement("b");
+      title.textContent=name;
+      const stat=document.createElement("span");
+      stat.textContent=n+" of "+data.length+" · "+(100*n/data.length).toFixed(1)+"%";
+      label.append(title,stat);
+      const map = document.createElement("div");
+      map.className="message-line";
+      map.setAttribute("role","listbox");
+      map.setAttribute("aria-label",name+" messages. Use arrow keys to inspect.");
+      let current=Math.max(0,matches.indexOf(true));
+      const marks=data.map((m,index)=>{
+        const btn=document.createElement("button");
+        btn.className=matches[index]?"found":"";
+        btn.type="button";
+        btn.setAttribute("role","option");
+        btn.setAttribute("aria-label","Message "+(index+1)+" of "+data.length+(matches[index]?", match":""));
+        btn.style.setProperty("--delay",index*11+"ms");
+        btn.tabIndex=index===current?0:-1;
+        function reveal(){
+          marks[current].tabIndex=-1;
+          current=index;
+          btn.tabIndex=0;
+          for(const b of target.querySelectorAll('[aria-selected="true"]'))b.setAttribute("aria-selected","false");
+          btn.setAttribute("aria-selected","true");
+          output.textContent=name+"   ·   "+m.text;
+        }
+        btn.addEventListener("focus",reveal);
+        btn.addEventListener("click",reveal);
+        btn.addEventListener("keydown",event=>{
+          const cols=getComputedStyle(map).gridTemplateColumns.split(" ").length;
+          const delta={ArrowRight:1,ArrowLeft:-1,ArrowDown:cols,ArrowUp:-cols}[event.key];
+          if(!delta)return;
+          event.preventDefault();
+          marks[(index+delta+data.length)%data.length].focus();
+        });
+        map.append(btn);
+        return btn;
+      });
+      target.append(label,map);
+      cards.push(marks);
+    }
+    byId("subject").textContent=term;
+    byId("answer").textContent=counts[0]===counts[1]
+      ?counts[0]+" mentions each. That’s "+rates[1]+"% of chatter_03’s messages and "+rates[0]+"% of chatter_01’s."
+      :"In this pair, only chatter_01 mentions “"+term+"”. Select any message to read it in full.";
+    (cards[0].find(m=>m.classList.contains("found")) || cards[0][0]).click();
+    document.querySelector(".message-map").hidden=false;
+  }
   const board = document.getElementById("match-chart");
   const insight = document.getElementById("match-answer");
   function compare(query) {
@@ -21,7 +100,8 @@
       if (!query || row.text.toLocaleLowerCase().includes(query)) g.hits++;
     }
     const lines = [...groups.values()].sort((a,b) => b.hits-a.hits || a.name.localeCompare(b.name));
-    const max = Math.max(1,...lines.map(g => g.hits));
+    const amount=g=>byShare ? g.hits/g.n : g.hits;
+    const max = Math.max(byShare ? 0.00001 : 1,...lines.map(amount));
     let total = 0;
     board.replaceChildren();
     for (const {name,n,hits} of lines) {
@@ -34,7 +114,7 @@
       tag.textContent = name;
       const meter=document.createElement("span"), bar=document.createElement("i");
       meter.className="sample-line";
-      bar.style.width=(100*hits/max)+"%";
+      bar.style.width=(100*amount({hits,n})/max)+"%";
       meter.append(bar);
       const count=document.createElement("span");
       count.textContent=hits+" / "+n;
@@ -86,6 +166,26 @@
       if (!response.ok) throw new Error("Sample unavailable");
       messages = await response.json();
     }
+    showExample("sourdough");
+    for(const button of byId("topics").querySelectorAll("button"))button.onclick=()=>{
+      for(const el of byId("topics").querySelectorAll("button"))el.setAttribute("aria-pressed",el===button);
+      showExample(button.textContent);
+    };
+    byId("to-archive").onclick=()=>{
+      phrase.value=byId("subject").textContent;
+      author.value="";
+      search();
+    };
+    for(const button of byId("kind").querySelectorAll("button"))button.onclick=()=>{
+      byShare=button.value==="rate";
+      for(const el of byId("kind").querySelectorAll("button"))el.setAttribute("aria-pressed",el===button);
+      byId("legend").textContent=byShare?"Bars show the matching share for each author.":"Bars show message counts.";
+      const old=[...board.querySelectorAll("i")].map(el=>el.style.width);
+      compare(phrase.value.trim().toLocaleLowerCase());
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        [...board.querySelectorAll("i")].forEach((el,i)=>el.animate([{width:old[i]},{width:el.style.width}],{duration:380,easing:"ease-out"}));
+      }
+    };
     search();
     form.addEventListener("submit", event => { event.preventDefault(); search(); });
     author.addEventListener("change", search);
