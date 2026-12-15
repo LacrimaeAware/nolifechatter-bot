@@ -24,26 +24,32 @@
   <main id="main">
     <section class="hero wrap" id="overview" aria-labelledby="title">
       <div>
-        <h1 id="title">Who talks about <em id="subject">sourdough</em> more?</h1>
-        <p class="hero-copy" id="answer" aria-live="polite">Two chatters each mention it twice. For one, that’s a much larger share of the conversation.</p>
-        <p class="hero-detail">NoLifeChatter searches Twitch chat, retrieves writing samples and translates messages. Try it here with fictional logs.</p>
-        <div class="hero-actions"><a id="to-archive" href="#archive">Search the full sample</a><a href="#personas">Explore personas</a></div>
-      </div>
-      <figure class="message-map" hidden>
-        <figcaption>Which phrase?</figcaption>
-        <div id="topics" role="group" aria-label="Compare messages containing a phrase">
-          <button type="button" aria-pressed="true">sourdough</button>
-          <button type="button" aria-pressed="false">bread</button>
-          <button type="button" aria-pressed="false">boat</button>
+        <h1 id="title">A multilingual bot for <em>Twitch chat</em></h1>
+        <p class="hero-copy">NoLifeChatter translates live messages, searches past conversations and uses a local model to reply in a chatter’s style.</p>
+        <div class="hero-actions">
+          <a id="explore" href="#archive">Search the archive <span aria-hidden="true">→</span></a>
+          <a href="https://github.com/LacrimaeAware/nolifechatter-bot">View source</a>
         </div>
-        <div id="speaker-map"></div>
-        <p class="map-key">Each block is one message. Dark blocks contain the phrase.</p>
-        <output id="example-text" aria-label="Selected fictional message"></output>
+      </div>
+      <figure class="query-demo">
+        <figcaption>Who said it most?</figcaption>
+        <label><code>~saidmost</code><select id="word" aria-label="Choose a word for the archive query" disabled><option>night</option></select></label>
+        <div id="ranking" aria-live="polite">
+          <p>See the <a href="examples/README.html">archive walkthrough</a> for sample queries.</p>
+        </div>
+        <p class="query-note">Matching messages per author in fictional chat logs</p>
       </figure>
+      <div class="query-detail">
+        <h2>From chat to SQL</h2>
+        <div>
+          <p>SQLite’s full-text index finds whole words. The query joins hits to messages, skips commands and counts matches by author. Python merges aliases and removes bots before ranking the results.</p>
+          <a href="https://github.com/LacrimaeAware/nolifechatter-bot/blob/main/utils/chat_archive.py#L1823-L1848">Read the query</a>
+        </div>
+      </div>
     </section>
 
     <section class="persona-section wrap" id="personas" aria-labelledby="persona-title">
-      <div><h2 id="persona-title">Model personas</h2><p>The bot checks for copied lines and ranks candidates for relevance and style.</p><p><a href="docs/GENERATE_AND_BOT_MODES.html">Generation and channel modes</a> · <a href="docs/FINE_TUNING.html">Optional LoRA training</a></p></div>
+      <div><h2 id="persona-title">Model personas</h2><p>The bot retrieves a relevant conversation and examples of a chatter’s writing. A local model proposes replies. The bot checks for copied lines and ranks the remaining replies by relevance and style.</p><p><a href="docs/GENERATE_AND_BOT_MODES.html">Generation and channel modes</a> · <a href="docs/FINE_TUNING.html">Optional LoRA training</a></p></div>
       <figure class="chat-example">
         <figcaption>Messages retrieved for a persona reply</figcaption>
         <p class="chat-command"><code>~persona chatter_01 sourdough</code></p>
@@ -55,26 +61,63 @@
     </section>
 
     <section class="analysis-section wrap" id="embeddings" aria-labelledby="embedding-title">
-      <h2 id="embedding-title">Embeddings and chat analysis</h2>
-      <p class="section-intro">Message embeddings represent passages numerically. The bot can retrieve related passages by vector similarity as well as keyword matches.</p>
-      <dl class="analysis-commands"><div><dt><code>~askchat user=chatter_01 sourdough</code></dt><dd>Answer questions from this chatter's saved messages. Raw mode returns the matching messages.</dd></div></dl>
-      <p class="section-detail"><a href="docs/ARCHITECTURE.html#b3-analysis-readouts">Indexes and analysis commands</a> · <a href="docs/COMMANDS.html#chat-analysis">Command reference</a></p>
+      <div>
+        <h2 id="embedding-title">Search by words and meaning</h2>
+        <p class="section-intro">A viewer might ask when a run failed. The answer might use different words, like “dropped the boat skip”. Message embeddings help find those paraphrases.</p>
+        <p class="section-intro">For one author’s history, the bot combines two rankings using reciprocal rank fusion. Without a vector index it uses keyword matches.</p>
+        <p class="section-detail"><a href="https://github.com/LacrimaeAware/nolifechatter-bot/blob/main/utils/archive_qa.py#L268-L347">Ranking code</a> · <a href="docs/ARCHITECTURE.html#b3-analysis-readouts">Indexes</a> · <a href="docs/COMMANDS.html#chat-analysis">Commands</a></p>
+      </div>
+      <figure class="chat-example">
+        <figcaption>Search one author’s history</figcaption>
+        <p class="chat-command"><code>~askchat user=chatter_01 when did the run fail?</code></p>
+        <div class="retrieval">
+          <div><strong>Keyword search</strong><span>BM25</span></div>
+          <div><strong>Vector search</strong><span>Cosine similarity</span></div>
+          <svg aria-hidden="true" viewBox="0 0 300 50" fill="none" stroke-width="1.4">
+            <path d="M75 3v6C75 33 150 11 150 42" stroke="#97dbf8"/>
+            <path d="M225 3v6C225 33 150 11 150 42" stroke="#98e9db"/>
+            <path d="m145 38 5 6 5-6" stroke="#fff"/>
+          </svg>
+          <strong>Ranked messages</strong>
+        </div>
+        <p class="sample-note">Use <code>~askchat raw</code> to see the evidence directly.</p>
+      </figure>
     </section>
 
     <section class="archive-section" id="archive" aria-labelledby="archive-title">
       <div class="wrap">
-        <div class="section-heading"><h2 id="archive-title">Who mentions a topic most often?</h2><p>Compare counts with the share of each author’s messages. The sample contains fictional chat logs. Search for a phrase, then choose a row to read the matches.</p></div>
+        <div class="section-heading"><h2 id="archive-title">Search the chat archive</h2><p>This sample search includes commands and partial words. For example, “night” also finds “tonight”. Select an author’s bar to read their messages.</p></div>
         <form id="archive-search" class="search-form" role="search">
-          <label>Phrase<input id="phrase" name="phrase" value="sourdough" type="search" placeholder="Try boat skip or warm" autocomplete="off"></label>
+          <label>Phrase<input id="phrase" name="phrase" value="night" type="search" placeholder="Try boat skip or warm" autocomplete="off"></label>
           <label>Author<select id="author" name="author"><option value="">Everyone</option><option value="chatter_01">chatter_01</option><option value="chatter_02">chatter_02</option><option value="chatter_03">chatter_03</option><option value="chatter_04">chatter_04</option><option value="chatter_05">chatter_05</option><option value="chatter_06">chatter_06</option><option value="examplebot">examplebot</option></select></label>
           <button type="submit">Search</button>
         </form>
         <div class="match-panel">
           <div><div class="measure"><p class="sample-title">Matches across authors</p>
           <div id="kind" role="group" aria-label="Bar length"><button type="button" aria-pressed="true" value="count">Count</button><button type="button" aria-pressed="false" value="rate">Share</button></div></div><div id="match-chart"></div></div>
-          <div><p class="sample-title">How to read the chart</p><p id="match-answer" aria-live="polite"></p><p class="sample-explain"><span id="legend">Bars show message counts.</span> Each row also shows the share of that author’s messages containing the phrase. The chart excludes the example bot. The author filter applies to the list below.</p></div>
+          <div><p class="sample-title">What the counts show</p><p id="match-answer" aria-live="polite"></p><p class="sample-explain"><span id="legend">Bars show message counts.</span> Shares use each author’s total messages. The chart excludes the sample bot.</p></div>
         </div>
-        <details class="sample-details"><summary>How does the database count matches?</summary><p>This browser demo looks for a substring in each fictional message. The bot uses SQLite full-text search, joins matches to messages by row ID and counts rows for each author. A repeated word within the same message counts once. Token boundaries can produce different results from substring search.</p><a href="https://github.com/LacrimaeAware/nolifechatter-bot/blob/main/utils/chat_archive.py#L1823-L1848">Read the SQL query</a></details>
+        <details class="sample-details">
+          <summary>How message volume affects the comparison</summary>
+          <div class="message-pair">
+            <div>
+              <h3>Who talks about <em id="subject">sourdough</em> more?</h3>
+              <p id="answer" aria-live="polite"></p>
+              <button id="to-archive" type="button">Search this term across all authors</button>
+            </div>
+            <figure class="message-map" hidden>
+              <figcaption>Which phrase?</figcaption>
+              <div id="topics" role="group" aria-label="Compare messages containing a phrase">
+                <button type="button" aria-pressed="true">sourdough</button>
+                <button type="button" aria-pressed="false">bread</button>
+                <button type="button" aria-pressed="false">boat</button>
+              </div>
+              <div id="speaker-map"></div>
+              <p class="map-key">Each block is one message. Dark blocks contain the phrase.</p>
+              <output id="example-text" aria-label="Selected fictional message"></output>
+            </figure>
+          </div>
+        </details>
         <p class="results-status" id="results-status" role="status">Loading the sample archive…</p>
         <ol id="search-results" class="search-results"></ol>
         <noscript><p>Enable JavaScript for the sample search, or read the <a href="examples/README.html">worked example</a>.</p></noscript>
@@ -83,15 +126,28 @@
     </section>
 
     <section id="translation" class="capabilities wrap" aria-label="Translation">
-      <div class="capability-copy">
-        <article><h2>Translation</h2><p>Translate chat through DeepL or Google Cloud. Practice mode whispers translations of your native-language messages into study languages. It translates your study-language messages into your native language in chat. Japanese, Korean and Thai can also be romanized.</p></article>
-        <div class="translation-command"><code>~practice on es,ja en</code><p>Practise Spanish and Japanese with English as your native language.</p><p><a href="docs/COMMANDS.html">All commands</a> · <a href="examples/README.html">Offline examples</a></p></div>
+      <div>
+        <h2>Language practice in chat</h2>
+        <p class="section-intro">DeepL or Google Cloud translates live chat. Practice mode sends you a private translation when you write in your native language. Write in a study language and the translation goes to the channel.</p>
+        <p class="section-intro">Romanized readings are available for Japanese, Korean and Thai.</p>
+        <p class="section-detail"><a href="docs/COMMANDS.html#translation-and-languages">Translation commands</a></p>
       </div>
+      <figure class="chat-example">
+        <figcaption>Studying Spanish with English as your native language</figcaption>
+        <p class="chat-command"><code>~practice on es en</code></p>
+        <div class="practice">
+          <p><span>You write in English</span>Good night!</p>
+          <p><span>Private translation</span><span lang="es">¡Buenas noches!</span></p>
+          <p><span>You write in Spanish</span><span lang="es">¡Hasta mañana!</span></p>
+          <p><span>Channel translation</span>See you tomorrow!</p>
+        </div>
+      </figure>
     </section>
 
   </main>
   <footer class="site-footer wrap"><span>NoLifeChatter</span><div><a href="PROVENANCE.html">Project notes</a><a href="docs/RESEARCH_QUESTIONS.html">Analysis readouts</a></div></footer>
   <!-- inline-sample -->
+  <!-- inline-ranks -->
   <script src="assets/pages.js" defer></script>
 </body>
 </html>

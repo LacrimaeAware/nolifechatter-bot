@@ -1,12 +1,7 @@
 # Commands
 
-Type commands in Twitch chat with the `~` prefix. The access column shows who
-can use each command; admin accounts are set in `config.toml`.
-
-For compact chat help, use `~help`, `~help <category>`, or `~help <command>`.
-Every command also accepts a lone `help` argument (`~askchat help`,
-`~mimic help`, etc.); both forms return the same command description.
-`~help ai` shows which commands use a local model.
+Type commands in Twitch chat. Use `~help` to browse categories or
+`~help <command>` for a specific command. Admin accounts are set in `config.toml`.
 
 ## Command list
 
@@ -124,6 +119,11 @@ the messages and channels included.
 | `~axismerge <canonical> <dup> [flip]` | super admin | Merge duplicate trait scales (`flip` reverses the second scale). `~axismerge del <axis>` deletes a scale; `~axismerge list` shows saved scales. The admin chooses which scales to merge. |
 
 ## Command limits
+
+In chat, `~help <category>` lists a group of commands, such as `~help ai` for
+commands that use a local model. A command followed by `help` gives its
+description. For example, `~askchat help` gives the same help as `~help askchat`.
+
 
 Sending a third extra command while your previous command is still running
 gets a warning, and that command is skipped. Another attempt within 15

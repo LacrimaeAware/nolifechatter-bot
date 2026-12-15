@@ -11,7 +11,36 @@
   let messages;
   const sections = [...document.querySelectorAll("main > section")];
   const routes = [...document.querySelectorAll('.site-header nav a[href^="#"]')];
+  // The build runs the real ~saidmost query. The free-text archive
+  // below deliberately also matches partial words.
+  const data = byId("rank-data");
+  const ranks = data && JSON.parse(data.textContent);
+  if (ranks) {
+    const word = byId("word");
+    word.replaceChildren(...Object.keys(ranks).map(key => new Option(key, key)));
+    word.disabled = false;
+    function rank() {
+      const rows = ranks[word.value];
+      const list = byId("ranking");
+      list.replaceChildren();
+      for (const [name, count] of rows) {
+        const row = document.createElement("div");
+        const meter = document.createElement("span");
+        meter.setAttribute("aria-hidden", "true");
+        meter.style.width = (100 * count / rows[0][1]) + "%";
+        const label = document.createElement("span");
+        label.textContent = name;
+        const value = document.createElement("strong");
+        value.textContent = count;
+        row.append(label, meter, value);
+        list.append(row);
+      }
+    }
+    word.addEventListener("change", rank);
+    rank();
+  }
   function openSection() {
+    if (location.hash === "#main") return;
     const selected=sections.find(section=>section.id===location.hash.slice(1)) || sections[0];
     for (const section of sections) section.hidden=section!==selected;
     for (const link of routes) {
@@ -82,7 +111,7 @@
     byId("subject").textContent=term;
     byId("answer").textContent=counts[0]===counts[1]
       ?counts[0]+" mentions each. That’s "+rates[1]+"% of chatter_03’s messages and "+rates[0]+"% of chatter_01’s."
-      :"In this pair, only chatter_01 mentions “"+term+"”. Select any message to read it in full.";
+      :"The term appears in "+rates[0]+"% of chatter_01’s messages and "+rates[1]+"% of chatter_03’s.";
     (cards[0].find(m=>m.classList.contains("found")) || cards[0][0]).click();
     document.querySelector(".message-map").hidden=false;
   }
@@ -128,7 +157,11 @@
       };
       board.append(row);
     }
-    insight.textContent = total===0 ? "No non-bot messages match. Try a shorter phrase."
+    const exact = Object.hasOwn(ranks || {}, query)
+      ? ranks[query].reduce((sum, row) => sum + row[1], 0) : null;
+    insight.textContent = exact && total > exact
+      ? "The bot counts "+exact+" messages. Including partial words and chat commands brings the total to "+total+"."
+      : total===0 ? "No non-bot messages match. Try a shorter phrase."
       : lines[0].hits===lines[1].hits && lines[0].n!==lines[1].n
       ? lines[0].name+" and "+lines[1].name+" have the same number of matching messages. The shares differ because one person wrote more messages overall."
       : total+" of "+sample+" non-bot messages match. A single message can change the percentage sharply for authors with short histories.";
@@ -153,7 +186,14 @@
       name.textContent = message.author;
       metadata.append(name, document.createTextNode(message.date + " " + message.time));
       const text = document.createElement("p");
-      text.textContent = message.text;
+      const start = message.text.toLocaleLowerCase().indexOf(query);
+      if (query && start >= 0) {
+        const hit = document.createElement("mark");
+        hit.textContent = message.text.slice(start, start + query.length);
+        text.append(message.text.slice(0, start), hit, message.text.slice(start + query.length));
+      } else {
+        text.textContent = message.text;
+      }
       item.append(metadata, text);
       results.append(item);
     }
@@ -171,10 +211,17 @@
       for(const el of byId("topics").querySelectorAll("button"))el.setAttribute("aria-pressed",el===button);
       showExample(button.textContent);
     };
+    byId("explore").onclick = () => {
+      phrase.value = byId("word").value;
+      author.value = "";
+      search();
+    };
     byId("to-archive").onclick=()=>{
       phrase.value=byId("subject").textContent;
       author.value="";
       search();
+      phrase.focus();
+      form.scrollIntoView({block: "center"});
     };
     for(const button of byId("kind").querySelectorAll("button"))button.onclick=()=>{
       byShare=button.value==="rate";

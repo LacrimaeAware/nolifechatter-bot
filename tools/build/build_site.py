@@ -8,7 +8,12 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import shutil
+import sys
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 import markdown
@@ -30,6 +35,28 @@ class Links(HTMLParser):
         self.targets.extend(value for key, value in attrs if key in {"href", "src"})
 
 
+def query_examples(messages):
+    """Run the bot's own FTS5 query against just the published fictional logs."""
+    with TemporaryDirectory() as tmp:
+        settings = SimpleNamespace(
+            ARCHIVE_DB=str(Path(tmp) / "sample.db"), PREFIX="~",
+            ARCHIVE_ALIASES={}, ARCHIVE_USER_ALIASES={}, ARCHIVE_CHANNEL_ALIASES={},
+        )
+        with patch.dict(sys.modules, config=settings):
+            archive = runpy.run_path(str(ROOT / "utils/chat_archive.py"))
+        db = archive["connect"]()
+        try:
+            db.executemany(
+                "INSERT INTO messages(channel, author, sent_at, content) "
+                "VALUES ('examplechat', :author, :date || ' ' || :time, :text)",
+                messages,
+            )
+            return {word: archive["said_most"](word, limit=5)
+                    for word in ("night", "boat", "bread", "gracias", "sourdough")}
+        finally:
+            archive["close_thread_connection"]()
+
+
 def main():
     OUT.mkdir(exist_ok=True)
     shutil.copytree(ROOT / "docs/assets", OUT / "assets", dirs_exist_ok=True)
@@ -38,6 +65,7 @@ def main():
     index = index.replace('href="assets/pages.css"', f'href="assets/pages.css?v={css_version}"')
     js_version = hashlib.sha256((OUT / "assets/pages.js").read_bytes()).hexdigest()[:12]
     index = index.replace('src="assets/pages.js"', f'src="assets/pages.js?v={js_version}"')
+    reference_version = hashlib.sha256((OUT / "assets/reference.js").read_bytes()).hexdigest()[:12]
     files = [ROOT / "README.md", ROOT / "PROVENANCE.md", ROOT / "examples/README.md", *sorted((ROOT / "docs").glob("*.md"))]
     for source in files:
         output = OUT / source.relative_to(ROOT).with_suffix(".html")
@@ -73,9 +101,10 @@ def main():
         title = re.search(r"^# (.+)", source.read_text(encoding="utf-8"), re.M).group(1)
         home = relative(OUT / "index.html", output)
         css = relative(OUT / "assets/pages.css", output) + "?v=" + css_version
+        script = relative(OUT / "assets/reference.js", output) + "?v=" + reference_version
         setup = relative(OUT / "docs/SETUP.html", output)
         commands = relative(OUT / "docs/COMMANDS.html", output)
-        page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)} · NoLifeChatter</title><link rel="stylesheet" href="{css}"></head><body class="document-page"><a class="skip" href="#content">Skip to content</a><header class="document-header"><a class="brand" href="{home}">NoLifeChatter</a><nav aria-label="Project"><a href="{home}">Overview</a><a href="{setup}">Setup</a><a href="{commands}">Commands</a></nav></header><main class="document-content" id="content">{body}</main><footer class="site-footer"><a href="{home}">NoLifeChatter</a><span>Project documentation</span></footer></body></html>'''
+        page = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{html.escape(title)} · NoLifeChatter</title><link rel="stylesheet" href="{css}"><script src="{script}" defer></script></head><body class="document-page"><a class="skip" href="#content">Skip to content</a><header class="document-header"><a class="brand" href="{home}">NoLifeChatter</a><nav aria-label="Project"><a href="{home}">Overview</a><a href="{setup}">Setup</a><a href="{commands}">Commands</a></nav></header><main class="document-content" id="content">{body}</main><footer class="site-footer"><a href="{home}">NoLifeChatter</a><span>Project documentation</span></footer></body></html>'''
         output.write_text(page, encoding="utf-8")
 
     messages = []
@@ -88,6 +117,8 @@ def main():
     assert len(messages) == 122, "The sample archive changed; review the presentation count."
     safe_json = json.dumps(messages, ensure_ascii=False).replace("<", "\\u003c")
     index = index.replace("<!-- inline-sample -->", '<script type="application/json" id="sample-log">' + safe_json + '</script>')
+    examples = json.dumps(query_examples(messages)).replace("<", "\\u003c")
+    index = index.replace("<!-- inline-ranks -->", '<script type="application/json" id="rank-data">' + examples + '</script>')
     (OUT / "index.html").write_text(index, encoding="utf-8")
     (OUT / "assets/sample-archive.json").write_text(json.dumps(messages, ensure_ascii=False), encoding="utf-8")
 

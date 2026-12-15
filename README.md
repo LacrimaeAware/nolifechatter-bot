@@ -1,19 +1,11 @@
 # NoLifeChatter
 
-A Twitch bot for translation, language practice and replies in a chosen
-chatter's style.
+A Python Twitch bot that translates live chat, searches a SQLite archive and
+uses a local model to reply in a chosen chatter’s style.
 
 [Project page](https://lacrimaeaware.github.io/nolifechatter-bot/) · [Explore a fictional archive](https://lacrimaeaware.github.io/nolifechatter-bot/#archive)
 
-[![Select a phrase to compare the matching messages from two fictional authors](https://lacrimaeaware.github.io/nolifechatter-bot/assets/preview.png)](https://lacrimaeaware.github.io/nolifechatter-bot/)
-
-## Who uses a phrase most often?
-
-Two authors each mention "sourdough" twice, but one wrote 60 messages and
-the other wrote 18. Switch between counts and shares, then select
-an author to inspect the messages. The browser checks substrings. The
-[archive query](utils/chat_archive.py#L1823-L1848) uses SQLite full-text
-search and groups matching messages by author.
+[![NoLifeChatter showing a ranked search of fictional Twitch messages](https://lacrimaeaware.github.io/nolifechatter-bot/assets/preview.png)](https://lacrimaeaware.github.io/nolifechatter-bot/)
 
 ## Features
 
@@ -25,6 +17,17 @@ search and groups matching messages by author.
   checked for copying and ranked for relevance and style.
 - **Archive questions:** keyword and embedding retrieval select saved passages for
   questions about the chat history. Raw mode shows the matching messages.
+
+## Who uses a phrase most often?
+
+`~saidmost night` ranks authors by how many messages contain the word.
+The [SQLite query](utils/chat_archive.py#L1823-L1848) joins full-text matches
+to messages and groups them by author. Python combines account aliases and
+excludes bots. The project page runs that query at build time on fictional logs.
+
+The [interactive archive](https://lacrimaeaware.github.io/nolifechatter-bot/#archive)
+also matches partial words like “tonight”. Switch between counts and shares,
+then choose an author to read their messages.
 
 ## Persona context example
 
